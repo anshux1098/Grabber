@@ -1,0 +1,56 @@
+# ── Python ──────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+venv2/
+.env
+
+# ── Sensitive / personal data (NEVER commit) ───────────────────────────
+# YouTube login cookies
+cookie.txt
+cookies.txt
+person-finder/cookies.txt
+
+# Link lists & scan history
+links.txt
+person-finder/links.txt
+processed_urls.json
+person-finder/processed_urls.json
+error_log.txt
+
+# Reference photos of the target person (keep the folder, not the photos)
+person-finder/reference/*
+!person-finder/reference/.gitkeep
+
+# ── Scanned results & temporary media ──────────────────────────────────
+output/
+person-finder/output/
+downloads/
+person-finder/downloads/
+outtmp.jpg
+person-finder/outtmp.jpg
+
+# ── Generated caches & logs ────────────────────────────────────────────
+person-finder/.thumbs_cache/
+person-finder/logs/
+*.log
+
+# ── Build artifacts ────────────────────────────────────────────────────
+person-finder/build/
+person-finder/dist/
+person-finder/Gallery.zip
+frontend/dist/
+person-finder/frontend/dist/
+node_modules/
+person-finder/frontend/node_modules/
+
+# ── Downloaded ML models (auto-fetched on first run) ───────────────────
+person-finder/models/*.task
+
+# ── Editor / OS ────────────────────────────────────────────────────────
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

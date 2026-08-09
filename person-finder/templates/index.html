@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Person Finder</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f5f7fa; color: #1a1a2e; margin: 0; padding: 20px;
+}
+.container { max-width: 1100px; margin: 0 auto; }
+
+h1 { font-size: 1.5rem; margin: 0 0 16px 0; display: flex; align-items: center; gap: 8px; }
+h1 small { font-size: 0.8rem; color: #666; font-weight: normal; }
+
+.card {
+    background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.1);
+    padding: 20px; margin-bottom: 16px;
+}
+.card h2 { font-size: 1rem; margin: 0 0 12px 0; color: #444; }
+
+.form-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+.form-group { flex: 1; min-width: 130px; }
+.form-group label { display: block; font-size: .82rem; color: #555; margin-bottom: 3px; }
+.form-group input, .form-group select {
+    width: 100%; padding: 7px 9px; border: 1px solid #ccc; border-radius: 6px; font-size: .88rem;
+}
+
+textarea {
+    width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px;
+    font-family: "SFMono-Regular", Consolas, monospace; font-size: .85rem; resize: vertical;
+}
+
+.drop-zone {
+    border: 2px dashed #aaa; border-radius: 6px; padding: 24px;
+    text-align: center; color: #888; cursor: pointer; transition: background .2s, border-color .2s;
+}
+.drop-zone.dragover { background: #e8f0fe; border-color: #4a90d9; }
+.drop-zone.has-files { border-color: #4caf50; background: #f1f9f0; }
+.drop-zone .file-count { font-size: .85rem; margin-top: 6px; }
+
+.btn-row { display: flex; gap: 10px; align-items: center; margin-top: 12px; }
+.btn {
+    padding: 10px 24px; border: none; border-radius: 6px; font-size: .95rem;
+    cursor: pointer; font-weight: 500;
+}
+.btn-primary { background: #4a90d9; color: #fff; }
+.btn-primary:hover { background: #357abd; }
+.btn-primary:disabled { background: #b0c4de; cursor: not-allowed; }
+.btn-cleanup { background: #f0ad4e; color: #fff; padding: 5px 14px; font-size: .82rem; border: none; border-radius: 4px; cursor: pointer; }
+.btn-cleanup:hover { background: #ec971f; }
+.btn-cleanup:disabled { background: #ccc; cursor: not-allowed; }
+.btn-cleanup.cleaning { background: #aaa; cursor: wait; }
+
+.status-line { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; font-size: .88rem; }
+.status-item { background: #f0f2f5; padding: 4px 10px; border-radius: 4px; }
+.status-item strong { color: #333; }
+
+.log-panel {
+    background: #1a1a2e; color: #d4d4d4; font-family: "SFMono-Regular", Consolas, monospace;
+    font-size: .78rem; padding: 12px; border-radius: 6px; max-height: 240px; overflow-y: auto;
+    white-space: pre-wrap; word-break: break-all; line-height: 1.5;
+}
+
+.summary-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    font-size: .9rem; margin-bottom: 12px;
+}
+.summary-grid .sg-item { background: #f8f9fb; padding: 10px 14px; border-radius: 6px; }
+.summary-grid .sg-item .sg-label { color: #888; font-size: .8rem; }
+.summary-grid .sg-item .sg-value { font-size: 1.2rem; font-weight: 600; color: #1a1a2e; }
+
+.results-section { display: flex; flex-direction: column; gap: 16px; }
+.video-group h3 { font-size: .95rem; margin: 0 0 8px 0; }
+.thumb-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.thumb-grid a { display: block; }
+.thumb-grid img {
+    width: 160px; height: 90px; object-fit: cover; border-radius: 4px;
+    border: 1px solid #ddd; transition: transform .15s;
+}
+.thumb-grid img:hover { transform: scale(1.05); }
+
+.photo-counter { font-size: .85rem; font-weight: normal; color: #888; margin-left: 8px; }
+
+.thumb-grid {
+    display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; min-height: 0;
+}
+.thumb-wrapper {
+    position: relative; width: 80px; height: 80px; border-radius: 6px;
+    overflow: hidden; border: 1px solid #ddd; flex-shrink: 0;
+}
+.thumb-wrapper img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.thumb-remove {
+    position: absolute; top: 2px; right: 2px; width: 20px; height: 20px;
+    border-radius: 50%; border: none; background: rgba(0,0,0,.6); color: #fff;
+    font-size: 12px; line-height: 20px; text-align: center; cursor: pointer;
+    padding: 0; display: flex; align-items: center; justify-content: center;
+}
+.thumb-remove:hover { background: rgba(200,0,0,.8); }
+
+.nav-tabs { display: flex; gap: 0; margin-bottom: 16px; border-bottom: 2px solid #ddd; }
+.nav-tabs a {
+    padding: 10px 24px; text-decoration: none; color: #666; font-weight: 500;
+    border-bottom: 2px solid transparent; margin-bottom: -2px; transition: .15s;
+}
+.nav-tabs a:hover { color: #333; }
+.nav-tabs a.active { color: #4a90d9; border-bottom-color: #4a90d9; }
+
+.hidden { display: none !important; }
+.mt-8 { margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="container">
+<div class="nav-tabs">
+    <a href="/" class="active">Scan</a>
+</div>
+
+<h1>&#128269; Person Finder <small>Scan YouTube videos for a specific face</small></h1>
+
+<!-- SETTINGS -->
+<div class="card">
+<h2>Settings</h2>
+<div class="form-row">
+    <div class="form-group">
+        <label for="interval">Frame interval (s)</label>
+        <input id="interval" type="number" value="0.2" min="0.1" max="60" step="0.1">
+    </div>
+    <div class="form-group">
+        <label for="tolerance">Match tolerance</label>
+        <input id="tolerance" type="number" value="0.4" min="0.0" max="1.0" step="0.01">
+    </div>
+    <div class="form-group">
+        <label for="frontal_only">Frontal only</label>
+        <select id="frontal_only">
+            <option value="true" selected>Yes</option>
+            <option value="false">No</option>
+        </select>
+    </div>
+    <div class="form-group">
+        <label for="frontal_threshold">Frontal threshold</label>
+        <input id="frontal_threshold" type="number" value="0.15" min="0.05" max="0.5" step="0.01">
+    </div>
+</div>
+<div class="form-row">
+    <div class="form-group">
+        <label for="dedup_threshold">Dedup threshold</label>
+        <input id="dedup_threshold" type="number" value="0.15" min="0.0" max="0.6" step="0.01">
+    </div>
+    <div class="form-group">
+        <label for="min_face_size">Min face size (px)</label>
+        <input id="min_face_size" type="number" value="60" min="20" max="500" step="5">
+    </div>
+</div>
+<div class="form-row">
+    <div class="form-group">
+        <label for="require_body">Require visible body</label>
+        <select id="require_body">
+            <option value="true" selected>Yes</option>
+            <option value="false">No</option>
+        </select>
+    </div>
+    <div class="form-group">
+        <label for="body_type">Body type</label>
+        <select id="body_type">
+            <option value="half" selected>Half (shoulders visible)</option>
+            <option value="full">Full (hips also visible)</option>
+        </select>
+    </div>
+    <div class="form-group">
+        <label for="spatial_iou">Spatial IoU threshold</label>
+        <input id="spatial_iou" type="number" value="0.6" min="0" max="1" step="0.05">
+    </div>
+    <div class="form-group">
+        <label for="workers">Workers (0=auto)</label>
+        <input id="workers" type="number" value="0" min="0" max="64" step="1">
+    </div>
+</div>
+<div class="form-row">
+    <div class="form-group">
+        <label for="min_sharpness">Min sharpness</label>
+        <input id="min_sharpness" type="number" value="20" min="0" max="1000" step="10">
+    </div>
+    <div class="form-group">
+        <label for="min_eye_openness">Min eye openness</label>
+        <input id="min_eye_openness" type="number" value="0.20" min="0" max="0.5" step="0.01">
+    </div>
+    <div class="form-group">
+        <label for="min_save_gap">Min save gap (s)</label>
+        <input id="min_save_gap" type="number" value="3.0" min="0" max="60" step="0.5">
+    </div>
+    <div class="form-group">
+        <label for="cookies_browser">Cookies from browser</label>
+        <select id="cookies_browser">
+            <option value="">None (no cookies)</option>
+            <option value="chrome" selected>Chrome</option>
+            <option value="edge">Edge</option>
+            <option value="firefox">Firefox</option>
+            <option value="brave">Brave</option>
+            <option value="opera">Opera</option>
+            <option value="safari">Safari</option>
+        </select>
+    </div>
+    <div class="form-group">
+        <label for="cookies_file">Cookies file (.txt)</label>
+        <input id="cookies_file" type="text" placeholder="e.g. C:\grabber\cookies.txt (optional)">
+    </div>
+</div>
+</div>
+
+<!-- LINKS -->
+<div class="card">
+<h2>YouTube Links</h2>
+<textarea id="links" rows="6" placeholder="Paste one YouTube URL or playlist URL per line&#10;https://www.youtube.com/watch?v=..."></textarea>
+</div>
+
+<!-- REFERENCE UPLOAD -->
+<div class="card">
+<h2>Reference Photos <span class="photo-counter" id="photoCounter">0 / 3 added</span></h2>
+<div class="thumb-grid" id="thumbGrid"></div>
+<div class="drop-zone" id="dropZone">
+    <div>Drop photos here or click to select</div>
+</div>
+<input id="fileInput" type="file" accept=".jpg,.jpeg,.png" multiple style="display:none">
+</div>
+
+<!-- START / STOP -->
+<div class="card">
+<div class="btn-row">
+    <button class="btn btn-primary" id="btnStart">Start</button>
+    <button class="btn" id="btnStop" style="display:none;background:#e74c3c;color:#fff;">Stop</button>
+    <span id="progressLabel" style="font-size:.9rem;color:#666;"></span>
+</div>
+</div>
+
+<!-- STATUS -->
+<div class="card hidden" id="statusCard">
+<h2>Progress</h2>
+<div class="status-line" id="statusLine"></div>
+<div class="log-panel" id="logPanel"></div>
+</div>
+
+<!-- SUMMARY -->
+<div class="card hidden" id="summaryCard">
+<h2>End-of-Run Summary</h2>
+<div id="summaryBody"></div>
+</div>
+
+<!-- RESULTS -->
+<div class="card hidden" id="resultsCard">
+<h2>Matched Frames</h2>
+<div class="results-section" id="resultsContainer"></div>
+</div>
+
+</div>
+
+<script>
+(function() {
+    const linksEl     = document.getElementById('links');
+    const fileInput   = document.getElementById('fileInput');
+    const dropZone    = document.getElementById('dropZone');
+    const fileCount   = document.getElementById('fileCount');
+    const btnStart    = document.getElementById('btnStart');
+    const btnStop     = document.getElementById('btnStop');
+    const progressLbl = document.getElementById('progressLabel');
+    const statusCard  = document.getElementById('statusCard');
+    const statusLine  = document.getElementById('statusLine');
+    const logPanel    = document.getElementById('logPanel');
+    const resultsCard = document.getElementById('resultsCard');
+    const resultsCtn  = document.getElementById('resultsContainer');
+    const summaryCard = document.getElementById('summaryCard');
+    const summaryBody = document.getElementById('summaryBody');
+
+    const intervalEl      = document.getElementById('interval');
+    const toleranceEl     = document.getElementById('tolerance');
+    const frontalOnlyEl   = document.getElementById('frontal_only');
+    const frontalThreshEl = document.getElementById('frontal_threshold');
+    const dedupThreshEl   = document.getElementById('dedup_threshold');
+    const minFaceSizeEl   = document.getElementById('min_face_size');
+    const requireBodyEl   = document.getElementById('require_body');
+    const bodyTypeEl      = document.getElementById('body_type');
+    const spatialIouEl    = document.getElementById('spatial_iou');
+
+    const MAX_PHOTOS = 3;
+    const thumbGrid   = document.getElementById('thumbGrid');
+    const photoCounter = document.getElementById('photoCounter');
+
+    // selectedFiles is an array of {file: File, url: string (blob URL)}
+    let selectedFiles = [];
+
+    // ---- Helpers ----
+    function renderThumbnails() {
+        let html = '';
+        for (let i = 0; i < selectedFiles.length; i++) {
+            html += '<div class="thumb-wrapper">';
+            html += `<img src="${selectedFiles[i].url}" alt="photo ${i+1}">`;
+            html += `<button class="thumb-remove" data-idx="${i}">&times;</button>`;
+            html += '</div>';
+        }
+        thumbGrid.innerHTML = html;
+
+        // Attach remove handlers
+        thumbGrid.querySelectorAll('.thumb-remove').forEach(btn => {
+            btn.addEventListener('click', () => removePhoto(parseInt(btn.dataset.idx)));
+        });
+
+        // Update counter
+        photoCounter.textContent = `${selectedFiles.length} / ${MAX_PHOTOS} added`;
+
+        // Show/hide drop zone
+        if (selectedFiles.length >= MAX_PHOTOS) {
+            dropZone.style.display = 'none';
+        } else {
+            dropZone.style.display = 'block';
+        }
+    }
+
+    function addPhotos(newFiles) {
+        const remaining = MAX_PHOTOS - selectedFiles.length;
+        const take = Math.min(newFiles.length, remaining);
+        for (let i = 0; i < take; i++) {
+            const file = newFiles[i];
+            const url = URL.createObjectURL(file);
+            selectedFiles.push({ file, url });
+        }
+        renderThumbnails();
+    }
+
+    function removePhoto(index) {
+        if (index < 0 || index >= selectedFiles.length) return;
+        URL.revokeObjectURL(selectedFiles[index].url);
+        selectedFiles.splice(index, 1);
+        renderThumbnails();
+    }
+
+    // ---- Click/drag to select ----
+    dropZone.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault(); dropZone.classList.remove('dragover');
+        if (e.dataTransfer.files.length) {
+            addPhotos(Array.from(e.dataTransfer.files));
+        }
+    });
+    fileInput.addEventListener('change', () => {
+        if (fileInput.files.length) {
+            addPhotos(Array.from(fileInput.files));
+            fileInput.value = ''; // reset so same file can be picked again
+        }
+    });
+
+    let pollTimer = null;
+
+    function startPolling() {
+        stopPolling();
+        pollTimer = setInterval(fetchStatus, 1500);
+        fetchStatus();
+    }
+
+    function stopPolling() {
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    }
+
+    async function fetchStatus() {
+        try {
+            const resp = await fetch('/status');
+            const s = await resp.json();
+            updateUI(s);
+            if (s.running) {
+                btnStop.style.display = '';
+            } else {
+                btnStop.style.display = 'none';
+            }
+            if (!s.running && s.phase !== 'idle' && s.phase !== 'starting') {
+                stopPolling();
+                btnStart.disabled = false;
+                btnStart.textContent = 'Start';
+                if (s.phase === 'done' || s.phase === 'error' || s.phase === 'stopped') {
+                    setTimeout(fetchStatus, 500);
+                }
+            }
+        } catch (e) {
+            console.warn('Poll failed', e);
+        }
+    }
+
+    let knownVideos = new Set();
+
+    function updateUI(s) {
+        if ((s.phase === 'done' || s.phase === 'stopped') && s.summary) {
+            showSummary(s.summary);
+        }
+
+        if (s.phase !== 'idle') statusCard.classList.remove('hidden');
+
+        const parts = [];
+        if (s.phase === 'starting') parts.push('<span class="status-item">Starting...</span>');
+        if (s.total > 0) {
+            parts.push(`<span class="status-item">Video <strong>${s.current_idx}/${s.total}</strong></span>`);
+        }
+        if (s.current_url) {
+            const short = s.current_url.length > 60 ? s.current_url.slice(0, 57) + '...' : s.current_url;
+            parts.push(`<span class="status-item">URL: ${short}</span>`);
+        }
+        if (s.video_title) {
+            parts.push(`<span class="status-item">Title: <strong>${escHtml(s.video_title)}</strong></span>`);
+        }
+        if (s.phase === 'scanning') {
+            parts.push(`<span class="status-item">Scanned: <strong>${s.frames_scanned}</strong></span>`);
+            parts.push(`<span class="status-item">Matches: <strong>${s.frames_matched}</strong></span>`);
+            if (s.frames_skipped_side > 0)
+                parts.push(`<span class="status-item">Side: ${s.frames_skipped_side}</span>`);
+            if (s.frames_skipped_small > 0)
+                parts.push(`<span class="status-item">Small: ${s.frames_skipped_small}</span>`);
+            if (s.frames_skipped_body > 0)
+                parts.push(`<span class="status-item">Body: ${s.frames_skipped_body}</span>`);
+            if (s.frames_skipped_spatial > 0)
+                parts.push(`<span class="status-item">Spatial: ${s.frames_skipped_spatial}</span>`);
+            if (s.frames_skipped_dup > 0)
+                parts.push(`<span class="status-item">Dup: ${s.frames_skipped_dup}</span>`);
+            if (s.frames_skipped_nomatch > 0)
+                parts.push(`<span class="status-item">NoMatch: ${s.frames_skipped_nomatch}</span>`);
+            if (s.frames_skipped_blurry > 0)
+                parts.push(`<span class="status-item">Blurry: ${s.frames_skipped_blurry}</span>`);
+            if (s.frames_skipped_eyes > 0)
+                parts.push(`<span class="status-item">Eyes: ${s.frames_skipped_eyes}</span>`);
+            if (s.frames_skipped_gap > 0)
+                parts.push(`<span class="status-item">Gap: ${s.frames_skipped_gap}</span>`);
+            if (s.frame_progress)
+                parts.push(`<span class="status-item">Frame: ${s.frame_progress}</span>`);
+        }
+        if (s.phase === 'cleaning') parts.push('<span class="status-item">Cleaning up...</span>');
+        if (s.phase === 'done') parts.push('<span class="status-item" style="background:#4caf50;color:#fff;">Done</span>');
+        if (s.phase === 'error') parts.push(`<span class="status-item" style="background:#e74c3c;color:#fff;">Error: ${escHtml(s.error)}</span>`);
+        if (s.phase === 'stopped') parts.push('<span class="status-item" style="background:#e67e22;color:#fff;">Stopped by user</span>');
+        if (s.running && s.eta_seconds != null && s.eta_seconds > 0) {
+            const etaMins = Math.floor(s.eta_seconds / 60);
+            const etaSecs = Math.round(s.eta_seconds % 60);
+            parts.push(`<span class="status-item">ETA: <strong>${etaMins}m ${etaSecs}s</strong></span>`);
+        }
+        statusLine.innerHTML = parts.join(' ');
+
+        if (s.running) {
+            let label = `Processing video ${s.current_idx} of ${s.total}...`;
+            if (s.eta_seconds != null && s.eta_seconds > 0) {
+                const etaMins = Math.floor(s.eta_seconds / 60);
+                const etaSecs = Math.round(s.eta_seconds % 60);
+                label += ` ETA: ${etaMins}m ${etaSecs}s`;
+            }
+            progressLbl.textContent = label;
+        }
+        else if (s.phase === 'done') progressLbl.textContent = 'Complete';
+        else if (s.phase === 'stopped') progressLbl.textContent = 'Stopped by user';
+        else if (s.phase === 'error') progressLbl.textContent = 'Error — see log';
+        else progressLbl.textContent = '';
+
+        if (s.log && s.log.length) {
+            logPanel.innerHTML = s.log.map(line => escHtml(line)).join('\n');
+            logPanel.scrollTop = logPanel.scrollHeight;
+        }
+
+        if (s.results && Object.keys(s.results).length) {
+            resultsCard.classList.remove('hidden');
+            let html = '';
+            for (const [vid, info] of Object.entries(s.results)) {
+                if (knownVideos.has(vid)) continue;
+                knownVideos.add(vid);
+                html += `<div class="video-group" data-vid="${vid}">`;
+                html += `<h3>${escHtml(info.title || vid)}</h3>`;
+                html += `<div class="thumb-grid">`;
+                for (const frame of info.frames) {
+                    html += `<a href="/output/${vid}/${frame}" target="_blank">`;
+                    html += `<img src="/output/${vid}/${frame}" alt="${frame}" loading="lazy"></a>`;
+                }
+                html += `</div>`;
+                html += `<button class="btn btn-cleanup" data-vid="${vid}" style="margin-top:8px;font-size:.82rem;padding:5px 14px;">Spatial Cleanup</button>`;
+                html += `</div>`;
+            }
+            if (html) {
+                resultsCtn.insertAdjacentHTML('beforeend', html);
+            }
+        }
+    }
+
+    function showSummary(s) {
+        summaryCard.classList.remove('hidden');
+        const skipTotal = Object.values(s.videos_skipped || {}).reduce((a, b) => a + b, 0);
+        const skipReasons = s.total_skip_reasons || {};
+        const skipReasonsTotal = Object.values(skipReasons).reduce((a, b) => a + b, 0);
+        const mins = Math.floor(s.total_time_seconds / 60);
+        const secs = Math.round(s.total_time_seconds % 60);
+
+        let html = `<div class="summary-grid">
+            <div class="sg-item"><div class="sg-label">Videos processed</div><div class="sg-value">${s.videos_processed}</div></div>
+            <div class="sg-item"><div class="sg-label">Videos skipped</div><div class="sg-value">${skipTotal}</div></div>
+            <div class="sg-item"><div class="sg-label">Matches saved</div><div class="sg-value">${s.total_matches_saved}</div></div>
+            <div class="sg-item"><div class="sg-label">Total time</div><div class="sg-value">${mins}m ${secs}s</div></div>
+        </div>`;
+
+        // Skip reasons breakdown
+        if (skipReasonsTotal > 0) {
+            html += `<p style="font-size:.88rem;margin:4px 0 8px 0;color:#555;">Frames skipped:</p>`;
+            html += `<table style="width:auto;font-size:.85rem;border-collapse:collapse;margin-bottom:12px;">`;
+            for (const [reason, count] of Object.entries(skipReasons)) {
+                if (count > 0) {
+                    html += `<tr><td style="padding:2px 12px 2px 0;color:#888;">${reason}</td><td style="font-weight:600;">${count}</td></tr>`;
+                }
+            }
+            html += `</table>`;
+        }
+
+        // Per-video table
+        if (s.per_video && s.per_video.length) {
+            html += `<p style="font-size:.88rem;margin:8px 0 4px 0;color:#555;">Per-video breakdown:</p>`;
+            html += `<div style="font-size:.8rem;max-height:200px;overflow-y:auto;">`;
+            html += `<table style="width:100%;border-collapse:collapse;">`;
+            html += `<tr style="background:#f0f2f5;"><th style="padding:4px 6px;text-align:left;">Video</th><th style="padding:4px 6px;">Status</th><th style="padding:4px 6px;">Matches</th><th style="padding:4px 6px;">Scanned</th><th style="padding:4px 6px;">Spatial</th><th style="padding:4px 6px;">Body</th><th style="padding:4px 6px;">Time</th></tr>`;
+            for (const v of s.per_video) {
+                const st = v.status === 'ok' ? 'OK' : v.status;
+                html += `<tr><td style="padding:3px 6px;">${escHtml(v.title || v.video_id)}</td><td style="padding:3px 6px;text-align:center;">${st}</td><td style="padding:3px 6px;text-align:center;">${v.matches_saved}</td><td style="padding:3px 6px;text-align:center;">${v.frames_scanned}</td><td style="padding:3px 6px;text-align:center;">${v.skipped_spatial || 0}</td><td style="padding:3px 6px;text-align:center;">${v.skipped_body || 0}</td><td style="padding:3px 6px;text-align:center;">${v.time_seconds}s</td></tr>`;
+            }
+            html += `</table></div>`;
+        }
+
+        summaryBody.innerHTML = html;
+    }
+
+    function escHtml(s) {
+        if (!s) return '';
+        return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    btnStop.addEventListener('click', async () => {
+        if (!confirm('Stop after current video finishes? Already-completed videos will be kept.')) return;
+        btnStop.disabled = true;
+        btnStop.textContent = 'Stopping...';
+        try {
+            const resp = await fetch('/stop', { method: 'POST' });
+            const data = await resp.json();
+            if (!resp.ok) alert(data.error || 'Failed to stop');
+        } catch (e) {
+            alert('Network error: ' + e.message);
+            btnStop.disabled = false;
+            btnStop.textContent = 'Stop';
+        }
+    });
+
+    btnStart.addEventListener('click', async () => {
+        const links = linksEl.value.trim();
+        if (!links) { alert('Paste some YouTube links first.'); return; }
+        if (selectedFiles.length === 0) { alert('Select at least one reference photo.'); return; }
+
+        btnStart.disabled = true;
+        btnStart.textContent = 'Starting...';
+        statusCard.classList.remove('hidden');
+        summaryCard.classList.add('hidden');
+        logPanel.innerHTML = '';
+        resultsCtn.innerHTML = '';
+        knownVideos = new Set();
+        resultsCard.classList.add('hidden');
+
+        const form = new FormData();
+        form.append('links', links);
+        form.append('interval', intervalEl.value);
+        form.append('tolerance', toleranceEl.value);
+        form.append('frontal_only', frontalOnlyEl.value);
+        form.append('frontal_threshold', frontalThreshEl.value);
+        form.append('dedup_threshold', dedupThreshEl.value);
+        form.append('min_face_size', minFaceSizeEl.value);
+        form.append('require_body', requireBodyEl.value);
+        form.append('body_type', bodyTypeEl.value);
+        form.append('spatial_iou', spatialIouEl.value);
+        form.append('min_sharpness', document.getElementById('min_sharpness').value);
+        form.append('min_eye_openness', document.getElementById('min_eye_openness').value);
+        form.append('min_save_gap', document.getElementById('min_save_gap').value);
+        const cookiesVal = document.getElementById('cookies_browser').value;
+        if (cookiesVal) form.append('cookies_browser', cookiesVal);
+        const cookiesFileVal = document.getElementById('cookies_file').value.trim();
+        if (cookiesFileVal) form.append('cookies_file', cookiesFileVal);
+        const workersVal = document.getElementById('workers').value;
+        if (parseInt(workersVal) > 0) form.append('workers', workersVal);
+        for (const item of selectedFiles) form.append('reference_images', item.file);
+
+        try {
+            const resp = await fetch('/start', { method: 'POST', body: form });
+            const data = await resp.json();
+            if (resp.ok) {
+                startPolling();
+                btnStart.textContent = 'Running...';
+            } else {
+                alert(data.error || 'Failed to start');
+                btnStart.disabled = false;
+                btnStart.textContent = 'Start';
+            }
+        } catch (e) {
+            alert('Network error: ' + e.message);
+            btnStart.disabled = false;
+            btnStart.textContent = 'Start';
+        }
+    });
+
+    // ---- Spatial Cleanup (with confirmation preview) ----
+    resultsCtn.addEventListener('click', async (e) => {
+        const btn = e.target.closest('.btn-cleanup');
+        if (!btn) return;
+        const vid = btn.dataset.vid;
+        if (!vid || btn.disabled) return;
+
+        btn.disabled = true;
+        btn.classList.add('cleaning');
+        btn.textContent = 'Previewing...';
+
+        try {
+            // Step 1: preview — dry run to get count
+            const previewResp = await fetch(`/spatial-cleanup-preview/${encodeURIComponent(vid)}`, { method: 'POST' });
+            const preview = await previewResp.json();
+            if (!previewResp.ok) {
+                btn.textContent = 'Error: ' + (preview.error || 'unknown');
+                setTimeout(() => { btn.textContent = 'Spatial Cleanup'; btn.disabled = false; btn.classList.remove('cleaning'); }, 3000);
+                return;
+            }
+            if (preview.would_delete === 0) {
+                btn.textContent = 'No spatial duplicates found';
+                setTimeout(() => { btn.textContent = 'Spatial Cleanup'; btn.disabled = false; btn.classList.remove('cleaning'); }, 3000);
+                return;
+            }
+            // Step 2: confirm
+            if (!confirm(`Spatial Cleanup: ${preview.would_delete} frame(s) will be deleted, ${preview.would_keep} kept. Proceed?`)) {
+                btn.textContent = 'Cancelled';
+                setTimeout(() => { btn.textContent = 'Spatial Cleanup'; btn.disabled = false; btn.classList.remove('cleaning'); }, 2000);
+                return;
+            }
+            // Step 3: execute
+            btn.textContent = 'Cleaning...';
+            const execResp = await fetch(`/spatial-cleanup/${encodeURIComponent(vid)}`, { method: 'POST' });
+            const data = await execResp.json();
+            if (execResp.ok) {
+                btn.textContent = `Cleaned: ${data.deleted} removed, ${data.remaining} kept`;
+                // Refresh the thumbnails for this video group
+                const statusResp = await fetch('/status');
+                const s = await statusResp.json();
+                const group = resultsCtn.querySelector(`.video-group[data-vid="${vid}"]`);
+                if (group && s.results && s.results[vid]) {
+                    const grid = group.querySelector('.thumb-grid');
+                    let thumbHtml = '';
+                    for (const frame of s.results[vid].frames) {
+                        thumbHtml += `<a href="/output/${vid}/${frame}" target="_blank">`;
+                        thumbHtml += `<img src="/output/${vid}/${frame}" alt="${frame}" loading="lazy"></a>`;
+                    }
+                    grid.innerHTML = thumbHtml;
+                }
+                setTimeout(() => { btn.textContent = 'Spatial Cleanup'; btn.disabled = false; btn.classList.remove('cleaning'); }, 3000);
+            } else {
+                btn.textContent = 'Error: ' + (data.error || 'unknown');
+                setTimeout(() => { btn.textContent = 'Spatial Cleanup'; btn.disabled = false; btn.classList.remove('cleaning'); }, 3000);
+            }
+        } catch (e) {
+            btn.textContent = 'Network error';
+            setTimeout(() => { btn.textContent = 'Spatial Cleanup'; btn.disabled = false; btn.classList.remove('cleaning'); }, 3000);
+        }
+    });
+
+    fetchStatus();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+    "interval": 1.0,
+    "tolerance": 0.4,
+    "max_height": 720,
+    "max_videos": null,
+    "frontal_only": true,
+    "frontal_threshold": 0.15,
+    "dedup_threshold": 0.15,
+    "min_face_size": 60,
+    "require_body": true,
+    "body_type": "half",
+    "spatial_iou": 0.6,
+    "workers": null,
+    "links_file": "links.txt",
+    "reference_dir": "reference",
+    "output_dir": "output",
+    "download_dir": "downloads",
+    "processed_log": "processed_urls.json"
+}
