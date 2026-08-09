@@ -47,7 +47,7 @@ Person Finder takes a list of YouTube URLs and a set of reference photos of one 
 > Windows is the primary platform (desktop shell + installer are Windows-targeted). Python 3.12+ required.
 
 ```powershell
-git clone <your-repo-url>
+git clone https://github.com/anshux1098/Grabber.git
 cd grabber
 
 python -m venv venv
